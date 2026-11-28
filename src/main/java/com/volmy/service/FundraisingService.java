@@ -11,6 +11,7 @@ import com.volmy.repository.FundraisingRepository;
 import com.volmy.service.fileparser.FundraisingXLSParser;
 import com.volmy.service.importcontext.ImportContext;
 import com.volmy.service.importcontext.ImportDetails;
+import com.volmy.service.importcontext.ImportStatus;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import io.micronaut.transaction.annotation.TransactionalAdvice;
 import jakarta.inject.Inject;
@@ -67,10 +68,19 @@ public class FundraisingService {
     public String importFundraisings(CompletedFileUpload file) {
         final String importId = this.importContext.startNew();
         CompletableFuture.runAsync(() -> {
-            List<Fundraising> fundraisings = this.fundraisingParser.parse(file, importId);
-            List<Fundraising> newFundraisings = filterFundraisingDuplicates(fundraisings);
+            List<Fundraising> allFundraisings = this.fundraisingParser.parse(file, importId);
+            List<Fundraising> newFundraisings = filterFundraisingDuplicates(allFundraisings);
             fundraisingRepository.saveAll(newFundraisings);
-            this.importContext.complete(importId);
+
+            int totalRecords = allFundraisings.size();
+            int successfulRecords = newFundraisings.size();
+            this.importContext.complete(
+                    importId,
+                    ImportStatus.SUCCESS,
+                    totalRecords,
+                    successfulRecords,
+                    totalRecords - successfulRecords
+            );
         });
         return importId;
     }

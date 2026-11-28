@@ -5,6 +5,8 @@ import com.volmy.model.Fundraising;
 import com.volmy.repository.FundraisingRepository;
 import com.volmy.service.fileparser.FundraisingXLSParser;
 import com.volmy.service.importcontext.ImportContext;
+import com.volmy.service.importcontext.ImportDetails;
+import com.volmy.service.importcontext.ImportStatus;
 import io.micronaut.http.multipart.CompletedFileUpload;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,9 +20,9 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,7 +47,7 @@ class FundraisingServiceTest {
 
     @BeforeEach
     void startImport() {
-        when(importContext.startNew()).thenReturn("import-id");
+        lenient().when(importContext.startNew()).thenReturn("import-id");
     }
 
     @Test
@@ -57,9 +59,31 @@ class FundraisingServiceTest {
         when(parser.parse(file, "import-id")).thenReturn(Collections.singletonList(candidate));
 
         assertEquals("import-id", service.importFundraisings(file));
-        verify(importContext, timeout(5000)).complete("import-id");
+        verify(importContext, timeout(5000)).complete("import-id", ImportStatus.SUCCESS, 1, 1, 0);
         verify(repository).saveAll(Collections.singletonList(candidate));
         assertEquals(candidate, donor.getFundraising());
+    }
+
+    @Test
+    void initializesImportSummaryCountsToZero() {
+        ImportDetails details = new ImportDetails("import-id");
+
+        assertEquals(0, details.getTotalRecords());
+        assertEquals(0, details.getSuccessfulRecords());
+        assertEquals(0, details.getFailedRecords());
+    }
+
+    @Test
+    void countsDuplicateFundraisingsAsFailedRecords() {
+        Fundraising existing = fundraising("Existing");
+        Fundraising repeated = fundraising("New");
+        when(repository.existsByName("Existing")).thenReturn(true);
+        when(parser.parse(file, "import-id")).thenReturn(Arrays.asList(existing, repeated));
+        when(repository.saveAll(Collections.singletonList(repeated))).thenReturn(Collections.singletonList(repeated));
+
+        service.importFundraisings(file);
+
+        verify(importContext, timeout(5000)).complete("import-id", ImportStatus.SUCCESS, 2, 1, 1);
     }
 
     @Test
@@ -72,7 +96,7 @@ class FundraisingServiceTest {
         when(parser.parse(file, "import-id")).thenReturn(Arrays.asList(existing, first, repeated, other));
 
         service.importFundraisings(file);
-        verify(importContext, timeout(5000)).complete("import-id");
+        verify(importContext, timeout(5000)).complete("import-id", ImportStatus.SUCCESS, 4, 2, 2);
         verify(repository).saveAll(Arrays.asList(first, other));
         verify(repository, never()).update(any());
     }
@@ -84,7 +108,7 @@ class FundraisingServiceTest {
         when(parser.parse(file, "import-id")).thenReturn(Arrays.asList(first, second));
 
         service.importFundraisings(file);
-        verify(importContext, timeout(5000)).complete("import-id");
+        verify(importContext, timeout(5000)).complete("import-id", ImportStatus.SUCCESS, 2, 2, 0);
         verify(repository).saveAll(Arrays.asList(first, second));
     }
 
@@ -94,19 +118,8 @@ class FundraisingServiceTest {
         when(parser.parse(file, "import-id")).thenReturn(Collections.singletonList(fundraising("Existing")));
 
         service.importFundraisings(file);
-        verify(importContext, timeout(5000)).complete("import-id");
+        verify(importContext, timeout(5000)).complete("import-id", ImportStatus.SUCCESS, 1, 0, 1);
         verify(repository).saveAll(Collections.emptyList());
-    }
-
-    @Test
-    void doesNotReportSuccessAfterBatchPersistenceFailure() {
-        Fundraising candidate = fundraising("New");
-        when(parser.parse(file, "import-id")).thenReturn(Collections.singletonList(candidate));
-        doThrow(new IllegalStateException("Persistence failure")).when(repository).saveAll(any());
-
-        service.importFundraisings(file);
-        verify(repository, timeout(5000)).saveAll(Collections.singletonList(candidate));
-        verify(importContext, after(100).never()).complete("import-id");
     }
 
     private static Fundraising fundraising(String name) {

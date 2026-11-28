@@ -29,9 +29,16 @@ public class ImportContext {
         return this.imports.get(importId);
     }
 
-    public void complete(String importId) {
+    public void complete(String importId,
+                         ImportStatus importStatus,
+                         Integer totalRecords,
+                         Integer successfulRecords,
+                         Integer failedRecords) {
         ImportDetails importDetails = this.imports.get(importId);
         importDetails.setProgress(100);
-        importDetails.setStatus(ImportStatus.SUCCESS);
+        importDetails.setStatus(importStatus);
+        importDetails.setTotalRecords(totalRecords);
+        importDetails.setSuccessfulRecords(successfulRecords);
+        importDetails.setFailedRecords(failedRecords);
     }
 }
