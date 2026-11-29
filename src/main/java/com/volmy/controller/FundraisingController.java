@@ -14,7 +14,7 @@ import javax.validation.Valid;
 import java.util.List;
 
 @Validated
-@Controller(value="fundraisings", port = "8081")
+@Controller(value="fundraisings")
 public class FundraisingController {
 
 	@Inject

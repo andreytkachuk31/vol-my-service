@@ -9,9 +9,11 @@ tags: [readme, project, api]
 
 VolMy Service is a backend service for managing fundraising campaigns and donors. It provides donor and fundraising HTTP operations, workbook import, and lottery requests.
 
+The UI for this service is available in [VolMy Client](https://github.com/andreytkachuk31/vol-my-client).
+
 ## Fundraising imports
 
-Workbook imports keep the first occurrence of each exact name, skip names already in the repository, then call `saveAll` once for the new fundraisings. The database enforces name uniqueness; adding that constraint to a database with duplicate names fails during constraint creation. The changeset has no explicit duplicate precondition or custom reconciliation diagnostic. See [XLSX import behavior](docs/System%20Architecture%20%28LLD%29/VolMy%20API%20application/03%20XLSX%20Import.md).
+Workbook imports keep the first occurrence of each exact name, skip names already in the repository, then call `saveAll` once for the new fundraisings. The database enforces name uniqueness; adding that constraint to a database with duplicate names fails during constraint creation.
 
 ## Run locally
 
@@ -24,7 +26,7 @@ docker compose up --build
 
 Stop the services with `docker compose down`. Run the configured Maven test lifecycle with `mvn test`.
 
-The donor API is available on `http://localhost:8080`, and fundraising resources are available on `http://localhost:8081/fundraisings`.
+The donor API is available on `http://localhost:8080/donors`, and fundraising resources are available on `http://localhost:8080/fundraisings`.
 
 ## Documentation
 
