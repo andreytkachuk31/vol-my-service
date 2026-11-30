@@ -28,10 +28,3 @@ Stop the services with `docker compose down`. Run the configured Maven test life
 
 The donor API is available on `http://localhost:8080/donors`, and fundraising resources are available on `http://localhost:8080/fundraisings`.
 
-## Documentation
-
-- [Project documentation](docs/README.md)
-- [Target Architecture (HLD)](docs/Target%20Architecture%20%28HLD%29/README.md)
-- [Active HLD container: VolMy API application](docs/Target%20Architecture%20%28HLD%29/v1/Containers/VolMy%20API%20application.md)
-- [System Architecture (LLD)](docs/System%20Architecture%20%28LLD%29/README.md)
-- [VolMy API application component overview](docs/System%20Architecture%20%28LLD%29/VolMy%20API%20application/00%20Overview.md)
